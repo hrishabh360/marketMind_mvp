@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <div class="hero-content">
+            <div class="hero-icon">📊</div>
+            <h1 class="hero-title">MarketMind</h1>
+            <p class="hero-subtitle">Turn messy campaign spreadsheets into instant insights.</p>
+            
+            <div class="upload-card">
+                <h2 class="upload-title">Upload Your Campaign Data</h2>
+                <p class="upload-description">Upload a CSV file with your marketing campaign data to get started.</p>
+                
+                <form action="{{ url_for('analyze') }}" method="POST" enctype="multipart/form-data" class="upload-form">
+                    <div class="file-upload-wrapper">
+                        <label for="file" class="file-upload-label">
+                            <div class="file-upload-zone">
+                                <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                </svg>
+                                <span class="upload-text">Click to upload CSV file</span>
+                                <span class="upload-hint">or drag and drop</span>
+                            </div>
+                            <input type="file" id="file" name="file" accept=".csv" class="file-input" onchange="updateFileName(this)">
+                        </label>
+                        <span id="fileName" class="file-name"></span>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-lg btn-analyze">
+                        Analyze Campaigns
+                    </button>
+                </form>
+                
+                <div class="divider">
+                    <span>OR</span>
+                </div>
+                
+                <form action="{{ url_for('analyze') }}" method="POST" class="sample-form">
+                    <input type="hidden" name="use_sample" value="true">
+                    <button type="submit" class="btn btn-outline-secondary btn-sample">
+                        Use Sample Data
+                    </button>
+                </form>
+                
+                <div class="csv-format-info">
+                    <p class="format-title">Required CSV Format:</p>
+                    <p class="format-text">Your CSV should include: <code>campaign_name</code>, <code>channel</code>, <code>impressions</code>, <code>clicks</code>, <code>conversions</code>, <code>spend</code>, <code>start_date</code>, <code>end_date</code></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateFileName(input) {
+    const fileName = document.getElementById('fileName');
+    if (input.files && input.files.length > 0) {
+        fileName.textContent = input.files[0].name;
+        fileName.style.display = 'block';
+    } else {
+        fileName.textContent = '';
+        fileName.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}
