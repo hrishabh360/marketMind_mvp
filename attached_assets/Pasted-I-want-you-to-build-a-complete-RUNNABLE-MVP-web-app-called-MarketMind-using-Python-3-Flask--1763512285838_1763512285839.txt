@@ -1,0 +1,209 @@
+I want you to build a complete, RUNNABLE MVP web app called **MarketMind** using **Python 3 + Flask** in a single Replit project.
+
+### High-level goal
+
+MarketMind is an MVP dashboard for university marketing teams. It should:
+
+- Let the user upload a **CSV file of marketing campaigns**.
+- Analyze the data using **Pandas**.
+- Compute key **marketing metrics** (CTR, CPC, CPA, Conversion Rate).
+- Display a **simple dashboard** with:
+  - Summary cards (totals/averages).
+  - A table of campaign metrics.
+  - 1–2 basic graphs (can be simple, using Chart.js).
+- Generate **dummy / rule-based “AI insights”** (no real ML needed; simulate insights based on rules).
+
+Everything should run inside Replit with Flask, no external databases or APIs.
+
+---
+
+### Tech stack and project setup
+
+- Language: **Python 3**
+- Framework: **Flask**
+- Data: **pandas** for CSV loading and metric calculations.
+- Templates: **Jinja2** (`templates` folder).
+- Frontend:
+  - HTML + CSS
+  - Use **Bootstrap via CDN** for quick styling.
+  - Use **Chart.js via CDN** for graphs (simple bar charts).
+- No database. All data can live in memory per request.
+- Please add any needed packages (Flask, pandas) to the appropriate config so it runs directly in Replit.
+
+---
+
+### File structure
+
+Create at least these files:
+
+- `main.py` – main Flask app
+- `templates/base.html` – base template with Bootstrap, navbar, and blocks for content
+- `templates/index.html` – landing page with CSV upload form and a “Use Sample Data” button
+- `templates/results.html` – dashboard page with metrics, table, and graphs
+- `static/styles.css` – custom styles for cards and layout (light but clean)
+
+---
+
+### Data model (CSV format)
+
+Assume the uploaded CSV has at least these columns (you can also create a **sample CSV** file in the project to demo):
+
+- `campaign_name` (string)
+- `channel` (string) – e.g. "Google Search", "Facebook Ads", "Instagram"
+- `impressions` (integer)
+- `clicks` (integer)
+- `conversions` (integer)
+- `spend` (float) – total ad spend in USD
+- `start_date` (string or date)
+- `end_date` (string or date)
+
+If columns are missing, show a user-friendly error message.
+
+Also create a **sample CSV** file in the project (e.g. `sample_data.csv`) with 8–10 fake campaigns covering different channels and performance levels. Use realistic but dummy numbers.
+
+---
+
+### Routes and behavior
+
+#### 1. `GET /` (Landing page)
+
+- Render `index.html`.
+- Show:
+  - A title: **“MarketMind – Campaign Insights for Universities”**
+  - Short subtitle: one line describing what it does.
+  - A form with:
+    - File upload input for CSV (`<input type="file" name="file">`)
+    - Submit button labeled **“Analyze Campaigns”**
+  - A secondary button **“Use Sample Data”** that posts to `/analyze` but tells the backend to load the local `sample_data.csv` instead of an uploaded file.
+
+#### 2. `POST /analyze`
+
+- If a file is uploaded:
+  - Read the CSV file with pandas (`pd.read_csv`).
+- If “Use Sample Data” was triggered:
+  - Load `sample_data.csv`.
+- Validate that required columns exist. If they don’t, show a nice error page or flash message.
+- Compute the following metrics for each campaign:
+
+  - `ctr` = clicks / impressions (handle division by zero)
+  - `conversion_rate` = conversions / clicks (handle division by zero)
+  - `cpc` = spend / max(clicks, 1)
+  - `cpa` = spend / max(conversions, 1)
+
+- Create a **summary object** with:
+  - `total_spend` – sum of spend
+  - `total_impressions`
+  - `total_clicks`
+  - `total_conversions`
+  - `avg_ctr` (average CTR)
+  - `avg_cpa` (average CPA)
+
+- Identify:
+
+  - **Top 3 campaigns by CTR**
+  - **Top 3 campaigns by conversion_rate**
+  - **Worst 3 campaigns by CPA** (most expensive per conversion)
+
+- Generate **dummy “AI Insights”** (no real ML, just rules), for example:
+  - If a campaign has CTR > overall avg CTR by some margin, generate a sentence:
+    - “Campaign X is outperforming average CTR by Y%. Consider increasing its budget.”
+  - If a campaign spends a lot but has low conversions:
+    - “Campaign Y is overspending with low conversion efficiency. Consider pausing or optimizing.”
+  - If one channel (e.g., Facebook) has lower CPA than another (e.g., Google):
+    - “Facebook campaigns are currently delivering cheaper conversions than Google campaigns.”
+
+  Make 3–5 such insights and pass them as a list to the template. These are **rule-based simulations** of AI insights but label the section as **“AI Insights (Prototype)”**.
+
+- For charts, prepare Python lists/dicts that can be JSON-encoded and passed into the Jinja template, such as:
+  - `campaign_names` and `cpa_values` for a **bar chart of CPA per campaign** (limit to top 8–10 campaigns for readability).
+  - `channels` and `channel_conversions` for a **bar chart of conversions by channel**.
+
+- Render `results.html`, passing:
+  - `summary` – dictionary with summary metrics
+  - `campaigns` – list of dicts or a DataFrame converted to records for the table
+  - `insights` – list of insight strings
+  - Data for charts as JSON-serializable structures.
+
+---
+
+### Templates and UI details
+
+#### `templates/base.html`
+
+- Include meta tags, title, and link to:
+  - Bootstrap CSS via CDN
+  - A custom stylesheet `/static/styles.css`
+- Add a simple navbar with app name “MarketMind”.
+- Use Jinja `block content` for child templates.
+- Include:
+  - Chart.js via CDN in the footer for pages that need it.
+
+#### `templates/index.html`
+
+- Extend `base.html`.
+- Centered hero section:
+  - Title: “MarketMind”
+  - Subtitle: “Turn messy campaign spreadsheets into instant insights.”
+- File upload form:
+  - `method="POST"`, `enctype="multipart/form-data"`, `action="/analyze"`
+  - File input
+  - Submit button “Analyze Campaigns”
+- Another form or button below:
+  - “Use Sample Data” that sends a POST to `/analyze` with a hidden field like `use_sample=true`.
+
+#### `templates/results.html`
+
+- Extend `base.html`.
+- At the top, show **4 summary cards** in a Bootstrap grid:
+  - Total Spend
+  - Total Conversions
+  - Average CTR
+  - Average CPA
+- Below, a section: **“AI Insights (Prototype)”**
+  - Unordered list of the generated insight strings.
+- Below that, a **table** of campaigns:
+  - Columns: Campaign Name, Channel, Impressions, Clicks, Conversions, Spend, CTR, Conversion Rate, CPC, CPA.
+  - Sort by CPA ascending by default (best campaigns at top).
+- At the bottom, add two **charts** using Chart.js:
+  1. Bar chart – x-axis: campaign names, y-axis: CPA.
+  2. Bar chart – x-axis: channels, y-axis: total conversions.
+- Pass the chart data from Flask into the template and initialize the charts with JavaScript in a `<script>` block. Keep the chart styling simple.
+
+---
+
+### Styling (static/styles.css)
+
+- Add light styling to:
+  - Make the background white with subtle gray sections.
+  - Add shadows and rounded corners to summary cards and tables.
+  - Space sections cleanly so it looks good for a 2–3 minute pitch demo.
+
+---
+
+### Code quality and comments
+
+- Write clean, readable code with comments explaining:
+  - Route responsibilities
+  - Metric calculations
+  - How insights are generated
+- Handle common errors gracefully:
+  - No file selected
+  - Invalid CSV format
+  - Missing columns
+
+---
+
+### Outcome
+
+When you’re done, I should be able to:
+
+1. Click “Run” in Replit.
+2. Open the provided web URL.
+3. Either upload a CSV in the specified format or click “Use Sample Data”.
+4. See:
+   - Summaries and metrics for all campaigns.
+   - A campaign performance table.
+   - Two basic bar charts.
+   - A few “AI Insights (Prototype)” sentences based on simple rules.
+
+This MVP is only a **simulation**, but it should look and feel like a real analytics tool for my pitch video.
