@@ -8,12 +8,74 @@
             <p class="text-muted">Comprehensive analysis of your marketing campaigns</p>
         </div>
 
+        <!-- Action Bar -->
+        <div class="action-bar mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-auto">
+                    <a href="{{ url_for('export_excel') }}" class="btn btn-success">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16">
+                            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                            <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                        </svg>
+                        Export to Excel
+                    </a>
+                </div>
+                <div class="col-auto">
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-primary">New Analysis</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Date Filter -->
+        <div class="filter-card mb-4">
+            <h3 class="filter-title">Filter by Date Range</h3>
+            <form action="{{ url_for('analyze') }}" method="POST" id="filterForm">
+                <input type="hidden" name="apply_filter" value="true">
+                <div class="row g-3 align-items-end">
+                    <div class="col-auto">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" 
+                               value="{{ start_date }}" min="{{ date_range.min_date }}" max="{{ date_range.max_date }}">
+                    </div>
+                    <div class="col-auto">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date" 
+                               value="{{ end_date }}" min="{{ date_range.min_date }}" max="{{ date_range.max_date }}">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-primary">Apply Filter</button>
+                    </div>
+                    {% if start_date or end_date %}
+                    <div class="col-auto">
+                        <a href="#" onclick="clearFilters(); return false;" class="btn btn-outline-secondary">Clear Filter</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </form>
+            <p class="filter-info mt-2">Data range: {{ date_range.min_date }} to {{ date_range.max_date }}</p>
+        </div>
+        
+        <form action="{{ url_for('analyze') }}" method="POST" id="clearFilterForm" style="display: none;">
+            <input type="hidden" name="apply_filter" value="true">
+        </form>
+        
+        <script>
+        function clearFilters() {
+            document.getElementById('clearFilterForm').submit();
+        }
+        </script>
+
         <!-- Summary Cards -->
         <div class="row g-4 mb-5">
             <div class="col-12 col-md-6 col-lg-3">
                 <div class="metric-card">
                     <div class="metric-label">Total Spend</div>
                     <div class="metric-value">${{ "{:,.2f}".format(summary.total_spend) }}</div>
+                    {% if historical_comparison %}
+                    <div class="metric-change {% if historical_comparison.spend_change > 0 %}positive{% else %}negative{% endif %}">
+                        {{ "{:+.1f}".format(historical_comparison.spend_change) }}% vs previous
+                    </div>
+                    {% endif %}
                     <div class="metric-accent metric-accent-blue"></div>
                 </div>
             </div>
@@ -21,6 +83,11 @@
                 <div class="metric-card">
                     <div class="metric-label">Total Conversions</div>
                     <div class="metric-value">{{ "{:,}".format(summary.total_conversions) }}</div>
+                    {% if historical_comparison %}
+                    <div class="metric-change {% if historical_comparison.conversions_change > 0 %}positive{% else %}negative{% endif %}">
+                        {{ "{:+.1f}".format(historical_comparison.conversions_change) }}% vs previous
+                    </div>
+                    {% endif %}
                     <div class="metric-accent metric-accent-green"></div>
                 </div>
             </div>
@@ -28,6 +95,11 @@
                 <div class="metric-card">
                     <div class="metric-label">Average CTR</div>
                     <div class="metric-value">{{ "{:.2f}".format(summary.avg_ctr) }}%</div>
+                    {% if historical_comparison %}
+                    <div class="metric-change {% if historical_comparison.ctr_change > 0 %}positive{% else %}negative{% endif %}">
+                        {{ "{:+.2f}".format(historical_comparison.ctr_change) }}pp vs previous
+                    </div>
+                    {% endif %}
                     <div class="metric-accent metric-accent-purple"></div>
                 </div>
             </div>
@@ -35,6 +107,11 @@
                 <div class="metric-card">
                     <div class="metric-label">Average CPA</div>
                     <div class="metric-value">${{ "{:.2f}".format(summary.avg_cpa) }}</div>
+                    {% if historical_comparison %}
+                    <div class="metric-change {% if historical_comparison.cpa_change < 0 %}positive{% else %}negative{% endif %}">
+                        {{ "{:+.2f}".format(historical_comparison.cpa_change) }} vs previous
+                    </div>
+                    {% endif %}
                     <div class="metric-accent metric-accent-orange"></div>
                 </div>
             </div>
@@ -52,6 +129,90 @@
                     <li class="insight-item">{{ insight }}</li>
                     {% endfor %}
                 </ul>
+            </div>
+        </div>
+
+        <!-- ML Predictions Section -->
+        {% if ml_predictions and (ml_predictions.budget_recommendations or ml_predictions.conversion_forecasts) %}
+        <div class="predictions-section mb-5">
+            <div class="row g-4">
+                {% if ml_predictions.budget_recommendations %}
+                <div class="col-12 col-lg-6">
+                    <div class="prediction-card">
+                        <div class="prediction-header">
+                            <span class="prediction-icon">📈</span>
+                            <h3 class="prediction-title">Budget Optimization (ML)</h3>
+                        </div>
+                        <div class="prediction-list">
+                            {% for rec in ml_predictions.budget_recommendations %}
+                            <div class="prediction-item">
+                                <div class="prediction-campaign">{{ rec.campaign }}</div>
+                                <div class="prediction-details">
+                                    <span class="prediction-badge">+{{ rec.roi_improvement }}% ROI</span>
+                                    <span class="prediction-text">
+                                        Increase budget from ${{ "{:,.0f}".format(rec.current_budget) }} to ${{ "{:,.0f}".format(rec.recommended_budget) }}
+                                    </span>
+                                    <span class="prediction-subtext">
+                                        Expected: {{ rec.expected_conversions }} conversions (from {{ rec.current_conversions }})
+                                    </span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if ml_predictions.conversion_forecasts %}
+                <div class="col-12 col-lg-6">
+                    <div class="prediction-card">
+                        <div class="prediction-header">
+                            <span class="prediction-icon">🔮</span>
+                            <h3 class="prediction-title">30-Day Conversion Forecast</h3>
+                        </div>
+                        <div class="prediction-list">
+                            {% for forecast in ml_predictions.conversion_forecasts %}
+                            <div class="prediction-item">
+                                <div class="prediction-campaign">{{ forecast.channel }}</div>
+                                <div class="prediction-details">
+                                    <span class="prediction-badge prediction-badge-green">+{{ forecast.growth_rate }}%</span>
+                                    <span class="prediction-text">
+                                        {{ forecast.current_conversions }} → {{ forecast.projected_conversions }} conversions
+                                    </span>
+                                    <span class="prediction-subtext">Confidence: {{ forecast.confidence }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Campaign Comparison -->
+        <div class="comparison-section mb-5">
+            <div class="comparison-card">
+                <h3 class="section-title">Compare Campaigns</h3>
+                <form action="{{ url_for('compare') }}" method="POST" class="comparison-form">
+                    <p class="comparison-instructions">Select 2-3 campaigns to compare side by side:</p>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-md-8">
+                            <div class="campaign-checkboxes">
+                                {% for campaign_name in campaign_names %}
+                                <label class="campaign-checkbox">
+                                    <input type="checkbox" name="compare_campaigns" value="{{ campaign_name }}">
+                                    <span>{{ campaign_name }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <button type="submit" class="btn btn-primary w-100">Compare Selected</button>
+                        </div>
+                    </div>
+                </form>
             </div>
         </div>
 
@@ -122,11 +283,9 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
-// Parse chart data from Flask
 const cpaData = {{ cpa_chart_json | safe }};
 const channelData = {{ channel_chart_json | safe }};
 
-// Chart colors
 const chartColors = {
     blue: 'rgba(59, 130, 246, 0.8)',
     green: 'rgba(34, 197, 94, 0.8)',
@@ -138,13 +297,11 @@ const chartColors = {
     yellow: 'rgba(234, 179, 8, 0.8)'
 };
 
-// Generate gradient colors for multiple bars
 function generateColors(count) {
     const colors = Object.values(chartColors);
     return Array(count).fill(0).map((_, i) => colors[i % colors.length]);
 }
 
-// CPA Chart
 const cpaCtx = document.getElementById('cpaChart').getContext('2d');
 new Chart(cpaCtx, {
     type: 'bar',
@@ -162,18 +319,10 @@ new Chart(cpaCtx, {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-            legend: {
-                display: false
-            },
+            legend: { display: false },
             tooltip: {
                 backgroundColor: 'rgba(0, 0, 0, 0.8)',
                 padding: 12,
-                titleFont: {
-                    size: 14
-                },
-                bodyFont: {
-                    size: 13
-                },
                 callbacks: {
                     label: function(context) {
                         return 'CPA: $' + context.parsed.y.toFixed(2);
@@ -184,29 +333,17 @@ new Chart(cpaCtx, {
         scales: {
             y: {
                 beginAtZero: true,
-                ticks: {
-                    callback: function(value) {
-                        return '$' + value.toFixed(0);
-                    }
-                },
-                grid: {
-                    color: 'rgba(0, 0, 0, 0.05)'
-                }
+                ticks: { callback: function(value) { return '$' + value.toFixed(0); } },
+                grid: { color: 'rgba(0, 0, 0, 0.05)' }
             },
             x: {
-                grid: {
-                    display: false
-                },
-                ticks: {
-                    maxRotation: 45,
-                    minRotation: 45
-                }
+                grid: { display: false },
+                ticks: { maxRotation: 45, minRotation: 45 }
             }
         }
     }
 });
 
-// Channel Chart
 const channelCtx = document.getElementById('channelChart').getContext('2d');
 new Chart(channelCtx, {
     type: 'bar',
@@ -224,18 +361,10 @@ new Chart(channelCtx, {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-            legend: {
-                display: false
-            },
+            legend: { display: false },
             tooltip: {
                 backgroundColor: 'rgba(0, 0, 0, 0.8)',
                 padding: 12,
-                titleFont: {
-                    size: 14
-                },
-                bodyFont: {
-                    size: 13
-                },
                 callbacks: {
                     label: function(context) {
                         return 'Conversions: ' + context.parsed.y;
@@ -246,20 +375,23 @@ new Chart(channelCtx, {
         scales: {
             y: {
                 beginAtZero: true,
-                ticks: {
-                    precision: 0
-                },
-                grid: {
-                    color: 'rgba(0, 0, 0, 0.05)'
-                }
+                ticks: { precision: 0 },
+                grid: { color: 'rgba(0, 0, 0, 0.05)' }
             },
-            x: {
-                grid: {
-                    display: false
-                }
-            }
+            x: { grid: { display: false } }
         }
     }
+});
+
+// Limit campaign selection to 3
+document.querySelectorAll('input[name="compare_campaigns"]').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        const checked = document.querySelectorAll('input[name="compare_campaigns"]:checked');
+        if (checked.length > 3) {
+            this.checked = false;
+            alert('You can only compare up to 3 campaigns at a time.');
+        }
+    });
 });
 </script>
 {% endblock %}

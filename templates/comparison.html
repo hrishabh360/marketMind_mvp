@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container">
+        <div class="dashboard-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1>Campaign Comparison</h1>
+                    <p class="text-muted">Side-by-side analysis of selected campaigns</p>
+                </div>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-primary">Back to Dashboard</a>
+            </div>
+        </div>
+
+        <!-- Comparison Insights -->
+        {% if comparison.insights %}
+        <div class="insights-section mb-5">
+            <div class="insights-card">
+                <div class="insights-header">
+                    <span class="insights-icon">📊</span>
+                    <h2 class="insights-title">Comparison Insights</h2>
+                </div>
+                <ul class="insights-list">
+                    {% for insight in comparison.insights %}
+                    <li class="insight-item">{{ insight }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Comparison Cards -->
+        <div class="comparison-grid mb-5">
+            <div class="row g-4">
+                {% for campaign in comparison.campaigns %}
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="comparison-campaign-card">
+                        <div class="comparison-campaign-header">
+                            <h3 class="comparison-campaign-name">{{ campaign.campaign_name }}</h3>
+                            <span class="channel-badge">{{ campaign.channel }}</span>
+                        </div>
+                        
+                        <div class="comparison-metrics">
+                            <div class="comparison-metric">
+                                <span class="metric-label">Impressions</span>
+                                <span class="metric-value">{{ "{:,}".format(campaign.impressions|int) }}</span>
+                            </div>
+                            <div class="comparison-metric">
+                                <span class="metric-label">Clicks</span>
+                                <span class="metric-value">{{ "{:,}".format(campaign.clicks|int) }}</span>
+                            </div>
+                            <div class="comparison-metric">
+                                <span class="metric-label">Conversions</span>
+                                <span class="metric-value">{{ "{:,}".format(campaign.conversions|int) }}</span>
+                            </div>
+                            <div class="comparison-metric">
+                                <span class="metric-label">Spend</span>
+                                <span class="metric-value">${{ "{:,.2f}".format(campaign.spend) }}</span>
+                            </div>
+                            <div class="comparison-metric highlight">
+                                <span class="metric-label">CTR</span>
+                                <span class="metric-value">{{ "{:.2f}".format(campaign.ctr) }}%</span>
+                            </div>
+                            <div class="comparison-metric highlight">
+                                <span class="metric-label">Conv. Rate</span>
+                                <span class="metric-value">{{ "{:.2f}".format(campaign.conversion_rate) }}%</span>
+                            </div>
+                            <div class="comparison-metric">
+                                <span class="metric-label">CPC</span>
+                                <span class="metric-value">${{ "{:.2f}".format(campaign.cpc) }}</span>
+                            </div>
+                            <div class="comparison-metric highlight primary">
+                                <span class="metric-label">CPA</span>
+                                <span class="metric-value">${{ "{:.2f}".format(campaign.cpa) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Comparison Chart -->
+        <div class="chart-card mb-5">
+            <h3 class="chart-title">Performance Comparison</h3>
+            <div class="chart-container">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const campaigns = {{ comparison.campaigns | tojson | safe }};
+
+const chartColors = [
+    'rgba(59, 130, 246, 0.8)',
+    'rgba(34, 197, 94, 0.8)',
+    'rgba(168, 85, 247, 0.8)'
+];
+
+const ctx = document.getElementById('comparisonChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['CTR (%)', 'Conv. Rate (%)', 'CPA ($)', 'CPC ($)'],
+        datasets: campaigns.map((campaign, index) => ({
+            label: campaign.campaign_name,
+            data: [
+                campaign.ctr,
+                campaign.conversion_rate,
+                campaign.cpa,
+                campaign.cpc
+            ],
+            backgroundColor: chartColors[index],
+            borderRadius: 6,
+            borderWidth: 0
+        }))
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+                labels: {
+                    padding: 20,
+                    usePointStyle: true
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                padding: 12
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(0, 0, 0, 0.05)' }
+            },
+            x: {
+                grid: { display: false }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
